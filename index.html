@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>يلا نذاكر</title>
+<style>
+:root{--bg:#eef2fb;--card:#fff;--ink:#17203a;--mut:#66708a;--line:#d6ddef;--go:#3d55d9;--rest:#0f8a6c}
+:root.dark{color-scheme:dark;--bg:#10152a;--card:#1a2140;--ink:#edf0fb;--mut:#9aa4c4;--line:#313a63;--go:#8396ff;--rest:#48cfa9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px 16px 90px}[hidden]{display:none!important}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-width:0}
+input:not([type=checkbox]){width:100%;margin:5px 0}button{cursor:pointer;font-weight:700}.p{background:var(--go);border-color:var(--go);color:var(--bg)}.big{width:100%;margin:8px 0;font-size:1.2rem;padding:16px}
+.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}.mut{color:var(--mut);font-size:.9rem}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:8px}nav button{flex:1}
+#ring{width:250px;height:250px;margin:14px auto;border-radius:50%;padding:13px;background:conic-gradient(var(--c,var(--go)) var(--p,0%),var(--line) 0)}
+#ring>div{height:100%;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center}
+#time{font-size:3.6rem;font-weight:800;direction:ltr}
+.task{display:flex;gap:8px;align-items:center;background:var(--card);padding:10px;border-radius:12px;margin:6px 0}.task span{flex:1;overflow-wrap:anywhere}
+</style></head><body><main>
+<div id="msg" class="mut" role="status"></div>
+<section id="login">
+<h1>يلا نذاكر</h1><p>ذاكر لوحدك أو لمّ صحابك في روم واحدة.</p>
+<input id="uname" placeholder="اسمك (لو أول مرة)" maxlength="20">
+<input id="email" type="email" placeholder="الإيميل" dir="ltr">
+<input id="pass" type="password" placeholder="الباسورد (٦ حروف على الأقل)" dir="ltr">
+<button id="in" class="p big">ادخل</button><button id="up" class="big">اعمل حساب جديد</button>
+</section>
+<section id="home" hidden>
+<h1 id="hello"></h1>
+<button id="solo" class="p big">يلا نبدأ شغل</button>
+<button id="new" class="big">افتح روم لصحابك</button>
+<div class="row"><input id="code" placeholder="معاك كود روم؟" dir="ltr" maxlength="12"><button id="join">خش</button></div>
+</section>
+<section id="room" hidden>
+<div id="title" class="mut"></div>
+<div id="ring"><div><div id="phase"></div><div id="time"></div><div id="count" class="mut"></div></div></div>
+<div class="row"><button id="toggle" class="p big"></button><button id="reset">من الأول</button></div>
+<h3>هنخلّص إيه النهارده؟</h3>
+<div class="row"><input id="task" placeholder="اكتب التاسك بتاعتك" maxlength="120"><button id="add">ضيف</button></div>
+<div id="tasks"></div>
+</section>
+<section id="profile" hidden>
+<h2>البروفايل</h2><input id="pname" maxlength="20"><button id="savename">احفظ الاسم</button>
+<p id="stats"></p><button id="out">اطلع من الحساب</button>
+</section>
+<section id="settings" hidden>
+<h2>الإعدادات</h2>
+<label>دقايق المذاكرة<input id="focus" type="number" min="1" max="180"></label>
+<label>دقايق البريك<input id="brk" type="number" min="1" max="60"></label>
+<label>عدد السيشنز<input id="total" type="number" min="1" max="12"></label>
+<p><label><input id="sound" type="checkbox"> صوت لما الوقت يخلص</label></p>
+<p><label><input id="dark" type="checkbox"> الوضع الضلمة</label></p>
+<button id="savecfg" class="p big">احفظ</button><p class="mut">الوقت الجديد بيتطبق على الرومات اللي تفتحها بعد الحفظ.</p>
+</section>
+</main>
+<nav id="nav" hidden><button data-v="home">الرئيسية</button><button data-v="room">الشغل</button><button data-v="profile">أنا</button><button data-v="settings">الإعدادات</button></nav>
+<script type="module">
+// الصق هنا إعدادات مشروعك من Firebase. طول ما هي null التطبيق شغال تجريبي على جهازك بس
+const CONFIG={apiKey:"AIzaSyANSpKNR7vhwvMGlKpb9zL_cDdLoE7ss7w",authDomain:"project-6769913699210824728.firebaseapp.com",projectId:"project-6769913699210824728",storageBucket:"project-6769913699210824728.firebasestorage.app",messagingSenderId:"518758654985",appId:"1:518758654985:web:2f7508ff7d6464b11d44d8"};
+
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let fb,auth,fs,uid=null,room='',S,tasks=[],subs=[],ready=false;
+let me={name:'',focus:25,brk:5,total:4,sound:true,dark:false,sessions:0,minutes:0};
+const fail=e=>$('msg').textContent='حصلت مشكلة: '+(e.code||e.message);
+const fresh=(f=me.focus,b=me.brk,t=me.total)=>({focus:f,brk:b,total:t,phase:'focus',n:1,running:false,left:f*60000,endAt:0});
+function view(v){for(const s of document.querySelectorAll('section'))s.hidden=s.id!=v;$('nav').hidden=v=='login';$('msg').textContent=''}
+const ref=(...p)=>fs.doc(fs.db,...p);
+function saveMe(){CONFIG?fs.setDoc(ref('users',uid),me).catch(fail):keep('me',me);showMe()}
+function showMe(){
+ $('hello').textContent='أهلًا يا '+(me.name||'صاحبي');$('pname').value=me.name;
+ $('stats').textContent=`خلّصت ${me.sessions} سيشن، يعني ${me.minutes} دقيقة مذاكرة.`;
+ for(const k of ['focus','brk','total'])$(k).value=me[k];
+ $('sound').checked=me.sound;$('dark').checked=me.dark;document.documentElement.classList.toggle('dark',me.dark)}
+function push(s){if(!ready)return;S=s;draw();if(room!='SOLO')fs.setDoc(ref('rooms',room),s).catch(fail)}
+const left=()=>S.running?Math.max(0,S.endAt-Date.now()):S.left;
+function draw(){
+ const ms=left(),sec=Math.ceil(ms/1000),dur=(S.phase=='break'?S.brk:S.focus)*60000;
+ $('time').textContent=String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ $('phase').textContent={focus:'ركّز بقى',break:'خد بريك',done:'خلصنا، عاش'}[S.phase];
+ $('count').textContent=`سيشن ${S.n} من ${S.total}`;
+ $('toggle').textContent=S.running?'وقّف':'ابدأ';
+ $('ring').style.setProperty('--p',100-ms/dur*100+'%');
+ $('ring').style.setProperty('--c',S.phase=='break'?'var(--rest)':'var(--go)')}
+function beep(){if(!me.sound)return;try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.4)}catch{}}
+setInterval(()=>{
+ if(!S)return;
+ if(!S.running||Date.now()<S.endAt)return draw();
+ beep();
+ if(S.phase=='focus'){me.sessions++;me.minutes+=S.focus;saveMe()}
+ if(S.phase=='focus'&&S.n>=S.total)return push({...S,phase:'done',running:false,left:0});
+ const phase=S.phase=='focus'?'break':'focus',d=(phase=='focus'?S.focus:S.brk)*60000;
+ push({...S,phase,n:S.n+(phase=='focus'?1:0),left:d,endAt:S.endAt+d})},500);
+function list(){
+ const box=$('tasks');box.textContent=tasks.length?'':'لسه مفيش تاسكات.';
+ for(const t of tasks){
+  const row=document.createElement('div'),c=document.createElement('input'),s=document.createElement('span'),mine=t.uid==uid;
+  row.className='task';c.type='checkbox';c.checked=t.done;c.disabled=!mine;s.textContent=(room=='SOLO'?'':t.who+': ')+t.text;
+  c.onchange=()=>put({...t,done:c.checked});row.append(c,s);
+  if(mine){const x=document.createElement('button');x.textContent='امسح';x.onclick=()=>del(t);row.append(x)}
+  box.append(row)}}
+function local(){keep('tasks',tasks);list()}
+function put(t){if(room!='SOLO')return fs.setDoc(ref('rooms',room,'tasks',t.id),t).catch(fail);
+ const i=tasks.findIndex(a=>a.id==t.id);i<0?tasks.push(t):tasks[i]=t;local()}
+function del(t){if(room!='SOLO')return fs.deleteDoc(ref('rooms',room,'tasks',t.id)).catch(fail);tasks=tasks.filter(a=>a.id!=t.id);local()}
+function leave(){subs.forEach(u=>u());subs=[]}
+function open(code,create){
+ if(code!='SOLO'&&!CONFIG)return $('msg').textContent='الرومات مع صحابك محتاجة ربط Firebase الأول.';
+ leave();room=code;S=fresh();ready=code=='SOLO';tasks=ready?load('tasks',[]):[];
+ view('room');draw();list();$('title').textContent=ready?'شغل لوحدك':'كود الروم: '+code;
+ if(ready)return;
+ if(create){ready=true;push(S)}
+ subs=[fs.onSnapshot(ref('rooms',code),d=>{if(d.exists()){S=d.data();ready=true;draw()}else if(!d.metadata.fromCache)$('msg').textContent='مفيش روم بالكود ده.'},fail),
+  fs.onSnapshot(fs.collection(fs.db,'rooms',code,'tasks'),q=>{tasks=q.docs.map(d=>d.data());list()},fail)]}
+$('solo').onclick=()=>open('SOLO');
+$('new').onclick=()=>open(Math.random().toString(36).slice(2,8).toUpperCase(),true);
+$('join').onclick=()=>{const c=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)open(c)};
+$('toggle').onclick=()=>{const s=S.phase=='done'?fresh(S.focus,S.brk,S.total):S;
+ push(s.running?{...s,running:false,left:left()}:{...s,running:true,endAt:Date.now()+s.left})};
+$('reset').onclick=()=>push(fresh(S.focus,S.brk,S.total));
+$('add').onclick=()=>{const text=$('task').value.trim();if(!text||!ready)return;
+ put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,who:me.name,text,done:false});$('task').value=''};
+for(const b of $('nav').children)b.onclick=()=>{const v=b.dataset.v;if(v=='room'&&!room)return open('SOLO');view(v)};
+$('savename').onclick=()=>{me.name=$('pname').value.trim()||me.name;saveMe()};
+$('savecfg').onclick=()=>{for(const k of ['focus','brk','total'])me[k]=Math.min(+$(k).max,Math.max(1,Math.round(+$(k).value)||me[k]));
+ me.sound=$('sound').checked;me.dark=$('dark').checked;saveMe();
+ if(room=='SOLO')push(fresh());$('msg').textContent='اتحفظ'};
+
+if(CONFIG){
+ const url='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+ const app=(await import(url+'app.js')).initializeApp(CONFIG);
+ fb=await import(url+'auth.js');fs={...await import(url+'firestore.js')};fs.db=fs.getFirestore(app);auth=fb.getAuth(app);
+ let newName='';
+ $('in').onclick=()=>fb.signInWithEmailAndPassword(auth,$('email').value,$('pass').value).catch(fail);
+ $('up').onclick=()=>{newName=$('uname').value.trim();if(!newName)return $('msg').textContent='اكتب اسمك الأول.';
+  fb.createUserWithEmailAndPassword(auth,$('email').value,$('pass').value).catch(fail)};
+ $('out').onclick=()=>fb.signOut(auth).then(()=>location.reload());
+ fb.onAuthStateChanged(auth,async u=>{if(!u)return view('login');uid=u.uid;
+  try{const d=await fs.getDoc(ref('users',uid));
+   if(d.exists())me={...me,...d.data()};else{me.name=newName||u.email.split('@')[0];saveMe()}
+   showMe();view('home')}catch(e){fail(e)}});
+}else{
+ uid='local';me={...me,...load('me',{})};showMe();
+ $('in').onclick=$('up').onclick=()=>{me.name=$('uname').value.trim()||me.name;saveMe();view('home')};
+ $('out').onclick=()=>view('login');
+ view('login');$('msg').textContent='نسخة تجريبية: الدخول والبيانات على جهازك بس.';
+}
+</script></body></html>
