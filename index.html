@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
 <title>يلا نذاكر</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +27,18 @@ section{animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY
 .done span{text-decoration:line-through;opacity:.55}img.av,.av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--line);display:grid;place-items:center;flex:none}
 .m{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:8px;margin:6px 0;cursor:pointer}.m b{flex:1}progress{width:70px;accent-color:#22b39a}
 select{font:inherit;width:100%;padding:10px;border-radius:12px;background:var(--card);color:var(--ink)}iframe{width:100%;height:200px;border:0;border-radius:14px}
+#chat{height:300px;overflow-y:auto;overflow-wrap:anywhere}
+@media(min-width:900px){
+nav{top:0;inset-inline:0 auto;width:120px;flex-direction:column;justify-content:center}nav button{flex:none}
+main{padding-inline-start:136px;padding-bottom:16px;max-width:620px}main:has(#room:not([hidden])){max-width:none}
+#room:not([hidden]){display:grid;grid-template-columns:minmax(230px,300px) minmax(320px,1fr) minmax(230px,300px);gap:20px;align-items:start}
+#mid{width:100%;max-width:460px;justify-self:center}#chat{height:65vh}}
+textarea{font:inherit;width:100%;border-radius:12px;padding:10px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.bars{display:flex;gap:8px;align-items:flex-end;height:140px}.bars div{flex:1;text-align:center;font-size:.75rem}.bars i{display:block;border-radius:8px 8px 0 0;background:linear-gradient(#22d3b6,#7c5cff);min-height:3px;transition:height .5s}
+.card{background:var(--card);border-radius:14px;padding:10px;margin:8px 0}
+#drawer{position:fixed;left:0;top:10%;bottom:20%;width:260px;background:var(--card);border-radius:0 20px 20px 0;padding:12px;transform:translateX(-100%);transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:5;box-shadow:0 10px 40px #0005}
+#drawer.on{transform:none}#tab{position:absolute;left:100%;top:40%;border-radius:0 14px 14px 0}#lib{overflow:auto;height:80%}
+.task,.m,.card,#chat p{animation:in .35s ease}button:hover{transform:translateY(-2px)}#tab:hover{transform:none}progress,#ring{transition:all .4s}
 </style></head><body><main>
 <div id="msg" class="mut" role="status"></div>
 <section id="login">
@@ -37,24 +50,29 @@ select{font:inherit;width:100%;padding:10px;border-radius:12px;background:var(--
 </section>
 <section id="home" hidden>
 <h1 id="hello"></h1>
-<button id="solo" class="p big">يلا نبدأ شغل</button>
+<div id="saved"></div><button id="solo" class="p big">يلا نبدأ شغل</button>
 <button id="new" class="big">افتح روم لصحابك</button>
 <div class="row"><input id="code" placeholder="معاك كود روم؟" dir="ltr" maxlength="12"><button id="join">خش</button></div>
 </section>
-<section id="room" hidden>
-<div id="title" class="mut"></div>
+<section id="room" hidden><aside id="side"><h3>الترتيب 🏆</h3><div id="board"></div><h3 id="mh">اللي في الروم</h3><div id="members"></div></aside><div id="mid">
+<div id="title" class="mut"></div><button id="invite">انسخ لينك الدعوة</button> <button id="save">احفظ الروم واقفل 💾</button><div class="row"><button id="rain">🌧️ مطر</button><button id="wind">🌬️ هوا</button></div>
 <div id="ring"><div><div id="phase"></div><div id="time"></div><div id="count" class="mut"></div></div></div>
 <div class="row"><button id="toggle" class="p big"></button><button id="reset">من الأول</button></div>
-<h3 id="mh">اللي في الروم</h3><div id="members"></div>
 <h3>أغنية الروم</h3><div class="row"><input id="yt" placeholder="لينك يوتيوب" dir="ltr"><button id="play">شغّل / اطلب</button></div><div id="req"></div><div id="player"></div>
 <h3>هنخلّص إيه النهارده؟</h3>
 <div class="row"><input id="task" placeholder="اكتب التاسك بتاعتك" maxlength="120"><button id="add">ضيف</button></div>
-<div id="tasks"></div>
+<div id="tasks"></div></div>
+<aside id="chatbox"><h3>الشات</h3><button id="lock">قفل الشات</button><div id="chat"></div><div class="row"><input id="say" maxlength="200" placeholder="اكتب رسالة"><button id="send">ابعت</button></div></aside>
 </section>
 <section id="profile" hidden>
 <h2>البروفايل</h2><div id="myav"></div><label>صورتك<input id="photo" type="file" accept="image/*"></label><input id="pname" maxlength="20"><button id="savename">احفظ الاسم</button>
-<p id="stats"></p><div id="hist"></div><button id="out">اطلع من الحساب</button>
+<p id="stats"></p><h3 id="streak"></h3><h3>ساعاتك آخر ٧ أيام</h3><div id="chart"></div><h3>التاسكات اللي خلصت</h3><div id="chart2"></div><div id="hist"></div><button id="out">اطلع من الحساب</button>
 </section>
+<section id="plan" hidden><h2>جدولي الذكي ✨</h2>
+<textarea id="subs" rows="5" placeholder="كل مادة في سطر، ولو صعبة أو امتحانها قريب اكتب جنبها"></textarea>
+<label>ساعات المذاكرة في اليوم<input id="hours" type="number" min="1" max="14" value="4"></label>
+<input id="off" placeholder="أيام الإجازة (مثلا: الجمعة)">
+<button id="make" class="p big">اعمل الجدول</button><button id="today" class="big">حط مواد النهارده في التاسكات</button><div id="table"></div></section>
 <section id="settings" hidden>
 <h2>الإعدادات</h2>
 <label>دقايق المذاكرة<input id="focus" type="number" min="1" max="180"></label>
@@ -66,7 +84,8 @@ select{font:inherit;width:100%;padding:10px;border-radius:12px;background:var(--
 <button id="savecfg" class="p big">احفظ</button><p class="mut">الوقت الجديد بيتطبق على الرومات اللي تفتحها بعد الحفظ.</p>
 </section>
 </main>
-<nav id="nav" hidden><button data-v="home">الرئيسية</button><button data-v="room">الشغل</button><button data-v="profile">أنا</button><button data-v="settings">الإعدادات</button></nav>
+<aside id="drawer" hidden><button id="tab">🎵</button><h3>الأغاني المحفوظة</h3><div id="lib"></div></aside>
+<nav id="nav" hidden><button data-v="home">الرئيسية</button><button data-v="room">الشغل</button><button data-v="plan">جدولي</button><button data-v="profile">أنا</button><button data-v="settings">الإعدادات</button></nav>
 <script type="module">
 // الصق هنا إعدادات مشروعك من Firebase. طول ما هي null التطبيق شغال تجريبي على جهازك بس
 const CONFIG={apiKey:"AIzaSyANSpKNR7vhwvMGlKpb9zL_cDdLoE7ss7w",authDomain:"project-6769913699210824728.firebaseapp.com",projectId:"project-6769913699210824728",storageBucket:"project-6769913699210824728.firebasestorage.app",messagingSenderId:"518758654985",appId:"1:518758654985:web:2f7508ff7d6464b11d44d8"};
@@ -74,7 +93,7 @@ const CONFIG={apiKey:"AIzaSyANSpKNR7vhwvMGlKpb9zL_cDdLoE7ss7w",authDomain:"proje
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let fb,auth,fs,uid=null,room='',S,tasks=[],subs=[],ready=false;
+let fbApp,fb,auth,fs,uid=null,room='',S,tasks=[],subs=[],ready=false;
 let me={name:'',focus:25,brk:5,total:4,sound:true,dark:false,sessions:0,minutes:0,photo:'',clock:'',bg:'',days:{}};
 let members=[],pick='',info={};
 const day=()=>new Date().toLocaleDateString('en-CA');
@@ -83,10 +102,10 @@ function count(){me.sessions++;me.minutes+=S.focus;log(0,S.focus)}
 function avatar(m){const ok=m.photo?.startsWith('data:image/'),e=document.createElement(ok?'img':'span');e.className='av';if(ok)e.src=m.photo;else e.textContent=(m.name||'؟')[0];return e}
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
 const lead=()=>info.leader==uid;
-const hello=()=>{if(room&&room!='SOLO'&&ready)fs.setDoc(ref('rooms',room,'members',uid),{uid,name:me.name,photo:me.photo},{merge:true}).catch(fail)};
+const hello=()=>{if(room&&room!='SOLO'&&ready)fs.setDoc(ref('rooms',room,'members',uid),{uid,name:me.name,photo:me.photo,seen:Date.now()},{merge:true}).catch(fail)};
 const fail=e=>$('msg').textContent='حصلت مشكلة: '+(e.code||e.message);
 const fresh=(f=me.focus,b=me.brk,t=me.total)=>({focus:f,brk:b,total:t,phase:'focus',n:1,running:false,left:f*60000,endAt:0});
-function view(v){for(const s of document.querySelectorAll('section'))s.hidden=s.id!=v;$('nav').hidden=v=='login';$('msg').textContent=''}
+function view(v){for(const s of document.querySelectorAll('section'))s.hidden=s.id!=v;$('nav').hidden=v=='login';$('drawer').hidden=v!='room';$('msg').textContent=''}
 const ref=(...p)=>fs.doc(fs.db,...p);
 function saveMe(){CONFIG?fs.setDoc(ref('users',uid),me).catch(fail):keep('me',me);showMe()}
 function showMe(){
@@ -95,8 +114,8 @@ function showMe(){
  for(const k of ['focus','brk','total'])$(k).value=me[k];
  $('clock').value=me.clock;$('bg').value=me.bg;document.body.className=me.clock+' '+me.bg;$('myav').replaceChildren(avatar(me));
  $('hist').textContent='';for(const [d,v] of Object.entries(me.days).sort().reverse().slice(0,7)){const x=document.createElement('p');x.textContent=`${d}: ${v.tasks} تاسك، ${(v.min/60).toFixed(1)} ساعة`;$('hist').append(x)}
- $('sound').checked=me.sound;$('dark').checked=me.dark;document.documentElement.classList.toggle('dark',me.dark)}
-function push(s){if(!ready)return;S=s;draw();if(room!='SOLO'){const {leader,song,req,...t}=s;fs.setDoc(ref('rooms',room),t,{merge:true}).catch(fail)}}
+ stats();showPlan();showRooms();$('sound').checked=me.sound;$('dark').checked=me.dark;document.documentElement.classList.toggle('dark',me.dark)}
+function push(s){if(!ready)return;S=s;draw();if(room!='SOLO'){const {leader,song,req,chatOff,lib,savedAt,...t}=s;fs.setDoc(ref('rooms',room),t,{merge:true}).catch(fail)}}
 const left=()=>S.running?Math.max(0,S.endAt-Date.now()):S.left;
 function draw(){
  const ms=left(),sec=Math.ceil(ms/1000),dur=(S.phase=='break'?S.brk:S.focus)*60000;
@@ -106,7 +125,8 @@ function draw(){
  $('toggle').textContent=S.running?'وقّف':'ابدأ';
  $('ring').style.setProperty('--p',100-ms/dur*100+'%');
  $('ring').style.setProperty('--c',S.phase=='break'?'var(--rest)':'var(--go)')}
-function beep(){if(!me.sound)return;try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.4)}catch{}}
+function beep(){if(me.sound)try{const a=new AudioContext();[523,659,784].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g).connect(a.destination);o.start(a.currentTime+i*.2);o.stop(a.currentTime+i*.2+.18)})}catch{}
+ try{if(Notification.permission=='granted')new Notification('يلا نذاكر',{body:'الوقت خلص'})}catch{}}
 setInterval(()=>{
  if(!S)return;
  if(!S.running||Date.now()<S.endAt)return draw();
@@ -120,22 +140,66 @@ function list(){
  const rank=solo?[]:members.filter(m=>!m.kicked).map(m=>{const t=tasks.filter(x=>x.uid==m.uid),d=t.filter(x=>x.done).length;return{...m,d,n:t.length,score:d*10}}).sort((a,b)=>b.score-a.score||b.d/(b.n||1)-a.d/(a.n||1));
  rank.forEach((m,i)=>{const row=document.createElement('div'),name=document.createElement('b'),bar=document.createElement('progress');row.className='m';
   const last=rank.length>1&&i==rank.length-1&&m.score<rank[0].score;
-  name.textContent=(i==0&&m.score?'🏆 ':'')+m.name+(m.uid==info.leader?' 👑':'')+(last?' ☕ عليه الشاي':'')+` (${m.d}/${m.n}، ${m.score} نقطة)`;
+  name.textContent=(i==0&&m.score?'🏆 ':'')+m.name+(m.uid==info.leader?' 👑':'')+(last?' ☕ عليه الشاي':'')+` (${m.d}/${m.n}) ${status(m)}`;
   bar.max=m.n||1;bar.value=m.d;row.append(avatar(m),name,bar);row.onclick=()=>{pick=pick==m.uid?'':m.uid;list()};
   if(lead()&&m.uid!=uid)row.append(btn('طرد',()=>fs.setDoc(ref('rooms',room,'members',m.uid),{kicked:true},{merge:true}).catch(fail)));
   mb.append(row)});
+ $('board').textContent='';rank.forEach((m,i)=>{const x=document.createElement('p');x.textContent=`${i+1}. ${m.name}: ${m.score} نقطة`;$('board').append(x)});
  const shown=tasks.filter(t=>!pick||t.uid==pick);box.textContent=shown.length?'':'لسه مفيش تاسكات.';
  for(const t of shown){const row=document.createElement('div'),c=document.createElement('input'),s=document.createElement('span'),mine=t.uid==uid;
   row.className='task'+(t.done?' done':'');c.type='checkbox';c.checked=t.done;c.disabled=!mine;s.textContent=(solo?'':t.who+': ')+t.text;
   c.onchange=()=>{put({...t,done:c.checked});log(c.checked?1:-1,0)};row.append(c,s);
   if(mine||lead())row.append(btn('امسح',()=>del(t)));box.append(row)}}
+function chatUI(){const solo=room=='SOLO';$('side').style.visibility=$('chatbox').style.visibility=solo?'hidden':'';
+ $('lock').hidden=$('save').hidden=!lead();showLib();$('lock').textContent=info.chatOff?'افتح الشات':'قفل الشات';
+ $('say').disabled=$('send').disabled=!!info.chatOff;$('say').placeholder=info.chatOff?'الليدر قافل الشات':'اكتب رسالة'}
+$('lock').onclick=()=>fs.setDoc(ref('rooms',room),{chatOff:!info.chatOff},{merge:true}).catch(fail);
+$('send').onclick=()=>{const text=$('say').value.trim();if(!text||!ready||info.chatOff)return;$('say').value='';
+ fs.setDoc(ref('rooms',room,'chat',Date.now()+'-'+uid),{uid,name:me.name,text,at:Date.now()}).catch(fail)};
+$('say').onkeydown=e=>{if(e.key=='Enter')$('send').click()};
+function bars(id,keys,val){const box=$(id),max=Math.max(1,...keys.map(val));box.className='bars';box.textContent='';for(const k of keys){const d=document.createElement('div'),i=document.createElement('i'),v=+val(k).toFixed(1);i.style.height=v/max*90+'px';d.append(String(v),i,k.slice(8));box.append(d)}}
+const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('en-CA')};
+function stats(){const week=[6,5,4,3,2,1,0].map(back);bars('chart',week,k=>(me.days[k]?.min||0)/60);bars('chart2',week,k=>me.days[k]?.tasks||0);
+ let n=0,i=me.days[back(0)]?.min?0:1;while(me.days[back(i)]?.min){n++;i++}$('streak').textContent=`🔥 ${n} يوم ورا بعض`}
+const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+function showPlan(){const t=$('table');t.textContent='';for(const d of me.plan||[]){const c=document.createElement('div');c.className='card';const h=document.createElement('b');h.textContent=d.day;c.append(h);for(const x of d.items||[]){const l=document.createElement('div');l.textContent=`${x.s}: ${x.h} ساعة`;c.append(l)}t.append(c)}}
+function basic(list,hours,off){let i=0;return DAYS.filter(d=>!off.includes(d)).map(day=>{const k=Math.min(list.length,Math.max(1,Math.min(3,Math.floor(hours))));return{day,items:Array.from({length:k},()=>({s:list[i++%list.length],h:+(hours/k).toFixed(1)}))}})}
+$('make').onclick=async()=>{const list=$('subs').value.split('\n').map(x=>x.trim()).filter(Boolean),hours=Math.min(14,Math.max(1,+$('hours').value||4)),off=$('off').value;
+ if(!list.length)return $('msg').textContent='اكتب موادك الأول.';$('make').disabled=true;$('msg').textContent='بظبطلك الجدول…';
+ try{const url='https://www.gstatic.com/firebasejs/12.4.0/firebase-ai.js',A=await import(url),ai=A.getAI(fbApp,{backend:new A.GoogleAIBackend()});
+  const model=A.getGenerativeModel(ai,{model:'gemini-3.8-flash',generationConfig:{responseMimeType:'application/json'}});
+  const res=await model.generateContent(`اعمل جدول مذاكرة أسبوعي من السبت للجمعة. المواد وملاحظاتها: ${list.join(' | ')}. ساعات اليوم: ${hours}. أيام الإجازة: ${off||'مفيش'}. ادّي الصعب والقريب امتحانه وقت أكتر وسيب مراجعة. رد JSON فقط: [{"day":"السبت","items":[{"s":"المادة","h":2}]}]`);
+  const out=JSON.parse(res.response.text());if(!Array.isArray(out))throw 0;me.plan=out;$('msg').textContent='الجدول اتعمل بالـ AI. راجعه.';
+ }catch(e){console.error(e);me.plan=basic(list,hours,off);$('msg').textContent='الـ AI مش متاح دلوقتي، فعملتلك توزيع عادي بالتساوي.'}
+ $('make').disabled=false;saveMe();showPlan()};
+$('today').onclick=()=>{const name=DAYS[(new Date().getDay()+1)%7],d=(me.plan||[]).find(x=>x.day==name);if(!d)return $('msg').textContent='مفيش مواد النهارده في الجدول.';
+ if(!room||(room!='SOLO'&&!ready))open('SOLO');for(const x of d.items)put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,who:me.name,text:`${x.s} (${x.h} ساعة)`,done:false});view('room')};
+$('invite').onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?r='+room).then(()=>$('msg').textContent='اللينك اتنسخ');
+function status(m){if(Date.now()-(m.seen||0)>75000)return'⚪ خرج';return !S?.running?'🟡 مستني':S.phase=='break'?'☕ في بريك':'🟢 بيذاكر'}
+setInterval(()=>{if(room&&room!='SOLO'&&ready){fs.setDoc(ref('rooms',room,'members',uid),{seen:Date.now()},{merge:true}).catch(()=>{});list()}},30000);
+let actx,noise={},lastSaved;
+function ambient(kind){if(noise[kind]){noise[kind].stop();delete noise[kind]}else{actx??=new AudioContext();actx.resume();const n=actx.sampleRate*4,buf=actx.createBuffer(1,n,actx.sampleRate),d=buf.getChannelData(0);let v=0;
+ for(let i=0;i<n;i++){const w=Math.random()*2-1;v=(v+.02*w)/1.02;d[i]=kind=='rain'?w*.25+(Math.random()<.0008?w:0):v*3*(.6+.4*Math.sin(i/n*6.283*2))}
+ const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();s.buffer=buf;s.loop=true;f.type='lowpass';f.frequency.value=kind=='rain'?5000:600;g.gain.value=.5;s.connect(f).connect(g).connect(actx.destination);s.start();noise[kind]=s}
+ $(kind).classList.toggle('p',!!noise[kind])}
+$('rain').onclick=()=>ambient('rain');$('wind').onclick=()=>ambient('wind');$('tab').onclick=()=>$('drawer').classList.toggle('on');
+const setRoom=x=>fs.setDoc(ref('rooms',room),x,{merge:true}).catch(fail);
+async function addSong(id){let title='أغنية '+id;try{title=(await(await fetch('https://www.youtube.com/oembed?format=json&url=https://youtu.be/'+id)).json()).title}catch{}
+ if(room=='SOLO'){me.lib=[...(me.lib||[]).filter(x=>x.id!=id),{id,title}];saveMe();showLib()}else setRoom({lib:fs.arrayUnion({id,title})})}
+function showLib(){const solo=room=='SOLO',box=$('lib'),all=(solo?me.lib:info.lib)||[];box.textContent=all.length?'':'لسه مفيش أغاني.';
+ for(const x of all){const d=document.createElement('div'),s=document.createElement('span');d.className='task';s.textContent=x.title;
+  d.append(s,btn('▶',()=>{if(solo){info.song=x.id;media()}else if(lead())setRoom({song:x.id});else setRoom({req:{id:x.id,who:me.name}})}));
+  if(solo||lead())d.append(btn('🗑',()=>{if(solo){me.lib=me.lib.filter(y=>y.id!=x.id);saveMe();showLib()}else setRoom({lib:fs.arrayRemove(x)})}));box.append(d)}}
+function showRooms(){const box=$('saved');box.textContent='';for(const x of me.rooms||[]){const d=document.createElement('div');d.className='row';
+ d.append(btn(`كمّل روم ${x.code} (${x.date})`,()=>open(x.code)),btn('امسح',()=>{me.rooms=me.rooms.filter(y=>y.code!=x.code);saveMe()}));box.append(d)}}
+$('save').onclick=()=>{if(lead())setRoom({running:false,left:left(),savedAt:Date.now()})};
 function media(){
  const id=info.song||'',f=$('player');if(f.dataset.id!==id){f.dataset.id=id;f.textContent='';if(id){const i=document.createElement('iframe');i.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1';i.allow='autoplay; encrypted-media';f.append(i)}}
  const q=$('req');q.textContent='';if(info.req&&lead()){const set=x=>fs.setDoc(ref('rooms',room),x,{merge:true}).catch(fail);
-  q.append(info.req.who+' عايز يشغّل أغنية ',btn('وافق',()=>set({song:info.req.id,req:null})),btn('ارفض',()=>set({req:null})))}}
+  q.append(info.req.who+' عايز يشغّل أغنية ',btn('وافق',()=>{set({song:info.req.id,req:null});addSong(info.req.id)}),btn('ارفض',()=>set({req:null})))}}
 $('play').onclick=()=>{const id=$('yt').value.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)?.[1];if(!id)return $('msg').textContent='حط لينك يوتيوب صح.';
- if(room=='SOLO'){info.song=id;return media()}
- if(!ready)return;fs.setDoc(ref('rooms',room),lead()?{song:id}:{req:{id,who:me.name}},{merge:true}).then(()=>{$('msg').textContent=lead()?'':'طلبك راح لليدر'}).catch(fail)};
+ if(room=='SOLO'){info.song=id;addSong(id);return media()}
+ if(!ready)return;if(lead())addSong(id);fs.setDoc(ref('rooms',room),lead()?{song:id}:{req:{id,who:me.name}},{merge:true}).then(()=>{$('msg').textContent=lead()?'':'طلبك راح لليدر'}).catch(fail)};
 $('photo').onchange=async()=>{try{const img=await createImageBitmap($('photo').files[0]),c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=96;
  c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,96,96);me.photo=c.toDataURL('image/jpeg',.8);saveMe();hello()}catch(e){fail(e)}};
 function local(){keep('tasks',tasks);list()}
@@ -145,18 +209,20 @@ function del(t){if(room!='SOLO')return fs.deleteDoc(ref('rooms',room,'tasks',t.i
 function leave(){subs.forEach(u=>u());subs=[]}
 function open(code,create){
  if(code!='SOLO'&&!CONFIG)return $('msg').textContent='الرومات مع صحابك محتاجة ربط Firebase الأول.';
- leave();room=code;members=[];info={};pick='';media();S=fresh();ready=code=='SOLO';tasks=ready?load('tasks',[]):[];
+ leave();room=code;members=[];info={};pick='';media();$('chat').textContent='';chatUI();S=fresh();ready=code=='SOLO';tasks=ready?load('tasks',[]):[];
  view('room');draw();list();$('title').textContent=ready?'شغل لوحدك':'كود الروم: '+code;
  if(ready)return;
  if(create){ready=true;info={leader:uid};fs.setDoc(ref('rooms',code),{...S,leader:uid}).then(hello).catch(fail)}
  let joined=false;
- subs=[fs.onSnapshot(ref('rooms',code),d=>{if(d.exists()){const n=d.data();if(S.running&&S.phase=='focus'&&n.phase!='focus'&&Date.now()>=S.endAt-1000)count();S=info=n;ready=true;if(!joined){joined=true;hello()}draw();media();list()}else if(!d.metadata.fromCache)$('msg').textContent='مفيش روم بالكود ده.'},fail),
+ subs=[fs.onSnapshot(ref('rooms',code),d=>{if(d.exists()){const n=d.data();if(S.running&&S.phase=='focus'&&n.phase!='focus'&&Date.now()>=S.endAt-1000)count();S=info=n;ready=true;if(!joined){joined=true;lastSaved=n.savedAt;hello()}else if(n.savedAt&&n.savedAt!=lastSaved){me.rooms=[{code,date:day()},...(me.rooms||[]).filter(x=>x.code!=code)].slice(0,8);saveMe();leave();room='';S=null;info={};media();view('home');$('msg').textContent='الروم اتحفظت، وتقدروا تكملوها من هنا.';return}draw();media();list();chatUI()}else if(!d.metadata.fromCache)$('msg').textContent='مفيش روم بالكود ده.'},fail),
   fs.onSnapshot(fs.collection(fs.db,'rooms',code,'members'),q=>{members=q.docs.map(d=>d.data());if(members.some(m=>m.uid==uid&&m.kicked)){leave();room='';S=null;info={};media();view('home');$('msg').textContent='الليدر خرجك من الروم.';return}list()},fail),
+  fs.onSnapshot(fs.query(fs.collection(fs.db,'rooms',code,'chat'),fs.orderBy('at'),fs.limitToLast(50)),q=>{const b=$('chat');b.textContent='';for(const d of q.docs){const m=d.data(),x=document.createElement('p');x.textContent=m.name+': '+m.text;b.append(x)}b.scrollTop=b.scrollHeight},fail),
   fs.onSnapshot(fs.collection(fs.db,'rooms',code,'tasks'),q=>{tasks=q.docs.map(d=>d.data());list()},fail)]}
 $('solo').onclick=()=>open('SOLO');
 $('new').onclick=()=>open(Math.random().toString(36).slice(2,8).toUpperCase(),true);
 $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)open(c)};
-$('toggle').onclick=()=>{const s=S.phase=='done'?fresh(S.focus,S.brk,S.total):S;
+$('toggle').onclick=()=>{try{if(Notification.permission=='default')Notification.requestPermission()}catch{}
+ const s=S.phase=='done'?fresh(S.focus,S.brk,S.total):S;
  push(s.running?{...s,running:false,left:left()}:{...s,running:true,endAt:Date.now()+s.left})};
 $('reset').onclick=()=>push(fresh(S.focus,S.brk,S.total));
 $('add').onclick=()=>{const text=$('task').value.trim();if(!text||!ready)return;
@@ -168,8 +234,8 @@ $('savecfg').onclick=()=>{for(const k of ['focus','brk','total'])me[k]=Math.min(
  if(room=='SOLO')push(fresh());$('msg').textContent='اتحفظ'};
 
 if(CONFIG){
- const url='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
- const app=(await import(url+'app.js')).initializeApp(CONFIG);
+ const url='https://www.gstatic.com/firebasejs/12.4.0/firebase-';
+ const app=fbApp=(await import(url+'app.js')).initializeApp(CONFIG);
  fb=await import(url+'auth.js');fs={...await import(url+'firestore.js')};fs.db=fs.getFirestore(app);auth=fb.getAuth(app);
  let newName='';
  $('in').onclick=()=>fb.signInWithEmailAndPassword(auth,$('email').value,$('pass').value).catch(fail);
@@ -179,7 +245,7 @@ if(CONFIG){
  fb.onAuthStateChanged(auth,async u=>{if(!u)return view('login');uid=u.uid;
   try{const d=await fs.getDoc(ref('users',uid));
    if(d.exists())me={...me,...d.data()};else{me.name=newName||u.email.split('@')[0];saveMe()}
-   showMe();view('home')}catch(e){fail(e)}});
+   showMe();view('home');const inv=new URLSearchParams(location.search).get('r');if(inv)open(inv.toUpperCase().replace(/[^A-Z0-9]/g,''))}catch(e){fail(e)}});
 }else{
  uid='local';me={...me,...load('me',{})};showMe();
  $('in').onclick=$('up').onclick=()=>{me.name=$('uname').value.trim()||me.name;saveMe();view('home')};
