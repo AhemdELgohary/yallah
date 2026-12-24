@@ -39,6 +39,13 @@ textarea{font:inherit;width:100%;border-radius:12px;padding:10px;background:var(
 #drawer{position:fixed;left:0;top:10%;bottom:20%;width:260px;background:var(--card);border-radius:0 20px 20px 0;padding:12px;transform:translateX(-100%);transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:5;box-shadow:0 10px 40px #0005}
 #drawer.on{transform:none}#tab{position:absolute;left:100%;top:40%;border-radius:0 14px 14px 0}#lib{overflow:auto;height:80%}
 .task,.m,.card,#chat p{animation:in .35s ease}button:hover{transform:translateY(-2px)}#tab:hover{transform:none}progress,#ring{transition:all .4s}
+:root{--bg:#f5f3ff;--card:#fff;--line:#ddd6fe;--go:#6d28d9;--ink:#1e1b3a}
+:root.dark{--bg:#0b0a1a;--card:#16142b;--line:#2e2a52;--go:#a78bfa;--ink:#f1efff}
+body{font-family:Cairo,system-ui,sans-serif}.p{background:linear-gradient(120deg,#6d28d9,#9333ea)}
+input,button,select,textarea{border-radius:14px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.stats div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 8px 24px #0002}.stats b{display:block;font-size:1.6rem}.stats small{color:var(--mut)}
+#goalbar{width:100%;height:12px}#msg:not(:empty){position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;background:var(--card);color:var(--ink);border:1px solid var(--go);border-radius:14px;padding:10px 18px;box-shadow:0 8px 30px #0006}
+.focusing nav,.focusing #side,.focusing #chatbox,.focusing #drawer{display:none!important}.focusing #room:not([hidden]){display:block}.focusing #mid{margin:auto}
 </style></head><body><main>
 <div id="msg" class="mut" role="status"></div>
 <section id="login">
@@ -49,14 +56,15 @@ textarea{font:inherit;width:100%;border-radius:12px;padding:10px;background:var(
 <button id="in" class="p big">ادخل</button><button id="up" class="big">اعمل حساب جديد</button>
 </section>
 <section id="home" hidden>
-<h1 id="hello"></h1>
+<h1 id="hello"></h1><div id="date" class="mut"></div><p id="quote"></p>
+<progress id="goalbar" aria-label="هدف النهارده"></progress><div class="stats" id="dash"></div>
 <div id="saved"></div><button id="solo" class="p big">يلا نبدأ شغل</button>
 <button id="new" class="big">افتح روم لصحابك</button>
 <div class="row"><input id="code" placeholder="معاك كود روم؟" dir="ltr" maxlength="12"><button id="join">خش</button></div>
 </section>
 <section id="room" hidden><aside id="side"><h3>الترتيب 🏆</h3><div id="board"></div><h3 id="mh">اللي في الروم</h3><div id="members"></div></aside><div id="mid">
 <div id="title" class="mut"></div><button id="invite">انسخ لينك الدعوة</button> <button id="save">احفظ الروم واقفل 💾</button><div class="row"><button id="rain">🌧️ مطر</button><button id="wind">🌬️ هوا</button></div>
-<div id="ring"><div><div id="phase"></div><div id="time"></div><div id="count" class="mut"></div></div></div>
+<div id="ring"><div><div id="phase"></div><div id="time"></div><div id="count" class="mut"></div><div id="now" class="mut"></div></div></div><button id="full">وضع التركيز ⛶</button>
 <div class="row"><button id="toggle" class="p big"></button><button id="reset">من الأول</button></div>
 <h3>أغنية الروم</h3><div class="row"><input id="yt" placeholder="لينك يوتيوب" dir="ltr"><button id="play">شغّل / اطلب</button></div><div id="req"></div><div id="player"></div>
 <h3>هنخلّص إيه النهارده؟</h3>
@@ -78,6 +86,7 @@ textarea{font:inherit;width:100%;border-radius:12px;padding:10px;background:var(
 <label>دقايق المذاكرة<input id="focus" type="number" min="1" max="180"></label>
 <label>دقايق البريك<input id="brk" type="number" min="1" max="60"></label>
 <label>عدد السيشنز<input id="total" type="number" min="1" max="12"></label>
+<label>هدف اليوم (دقيقة)<input id="goal" type="number" min="10" max="900"></label>
 <p><label><input id="sound" type="checkbox"> صوت لما الوقت يخلص</label></p>
 <p><label><input id="dark" type="checkbox"> الوضع الضلمة</label></p>
 <label>شكل الساعة<select id="clock"><option value="">دايرة</option><option value="digital">ديجيتال</option><option value="minimal">هادية</option></select></label><label>الخلفية<select id="bg"><option value="">ليل بنفسجي</option><option value="sunset">غروب</option><option value="forest">غابة</option></select></label>
@@ -94,7 +103,7 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let fbApp,fb,auth,fs,uid=null,room='',S,tasks=[],subs=[],ready=false;
-let me={name:'',focus:25,brk:5,total:4,sound:true,dark:false,sessions:0,minutes:0,photo:'',clock:'',bg:'',days:{}};
+let me={name:'',focus:25,brk:5,total:4,sound:true,dark:false,sessions:0,minutes:0,photo:'',goal:120,clock:'',bg:'',days:{}};
 let members=[],pick='',info={};
 const day=()=>new Date().toLocaleDateString('en-CA');
 function log(t,m){const d=me.days[day()]||{tasks:0,min:0};me.days[day()]={tasks:Math.max(0,d.tasks+t),min:d.min+m};saveMe()}
@@ -105,20 +114,23 @@ const lead=()=>info.leader==uid;
 const hello=()=>{if(room&&room!='SOLO'&&ready)fs.setDoc(ref('rooms',room,'members',uid),{uid,name:me.name,photo:me.photo,seen:Date.now()},{merge:true}).catch(fail)};
 const fail=e=>$('msg').textContent='حصلت مشكلة: '+(e.code||e.message);
 const fresh=(f=me.focus,b=me.brk,t=me.total)=>({focus:f,brk:b,total:t,phase:'focus',n:1,running:false,left:f*60000,endAt:0});
-function view(v){for(const s of document.querySelectorAll('section'))s.hidden=s.id!=v;$('nav').hidden=v=='login';$('drawer').hidden=v!='room';$('msg').textContent=''}
+function view(v){if(v!='room')document.documentElement.classList.remove('focusing');if(v=='home'&&uid)dash();for(const s of document.querySelectorAll('section'))s.hidden=s.id!=v;$('nav').hidden=v=='login';$('drawer').hidden=v!='room';$('msg').textContent=''}
 const ref=(...p)=>fs.doc(fs.db,...p);
 function saveMe(){CONFIG?fs.setDoc(ref('users',uid),me).catch(fail):keep('me',me);showMe()}
 function showMe(){
  $('hello').textContent='أهلًا يا '+(me.name||'صاحبي');$('pname').value=me.name;
  $('stats').textContent=`خلّصت ${me.sessions} سيشن، يعني ${me.minutes} دقيقة مذاكرة.`;
- for(const k of ['focus','brk','total'])$(k).value=me[k];
+ for(const k of ['focus','brk','total','goal'])$(k).value=me[k];
  $('clock').value=me.clock;$('bg').value=me.bg;document.body.className=me.clock+' '+me.bg;$('myav').replaceChildren(avatar(me));
  $('hist').textContent='';for(const [d,v] of Object.entries(me.days).sort().reverse().slice(0,7)){const x=document.createElement('p');x.textContent=`${d}: ${v.tasks} تاسك، ${(v.min/60).toFixed(1)} ساعة`;$('hist').append(x)}
- stats();showPlan();showRooms();$('sound').checked=me.sound;$('dark').checked=me.dark;document.documentElement.classList.toggle('dark',me.dark)}
+ stats();dash();showPlan();showRooms();$('sound').checked=me.sound;$('dark').checked=me.dark;document.documentElement.classList.toggle('dark',me.dark)}
 function push(s){if(!ready)return;S=s;draw();if(room!='SOLO'){const {leader,song,req,chatOff,lib,savedAt,...t}=s;fs.setDoc(ref('rooms',room),t,{merge:true}).catch(fail)}}
 const left=()=>S.running?Math.max(0,S.endAt-Date.now()):S.left;
+const rest=()=>S.n%4?S.brk:Math.max(15,S.brk);
 function draw(){
- const ms=left(),sec=Math.ceil(ms/1000),dur=(S.phase=='break'?S.brk:S.focus)*60000;
+ $('now').textContent=tasks.find(t=>t.uid==uid&&!t.done)?.text||'';
+ if(room=='SOLO')keep('timer',{...S,owner:uid});
+ const ms=left(),sec=Math.ceil(ms/1000),dur=(S.phase=='break'?rest():S.focus)*60000;
  $('time').textContent=String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  $('phase').textContent={focus:'ركّز بقى',break:'خد بريك',done:'خلصنا، عاش'}[S.phase];
  $('count').textContent=`سيشن ${S.n} من ${S.total}`;
@@ -133,7 +145,7 @@ setInterval(()=>{
  beep();
  if(S.phase=='focus')count();
  if(S.phase=='focus'&&S.n>=S.total)return push({...S,phase:'done',running:false,left:0});
- const phase=S.phase=='focus'?'break':'focus',d=(phase=='focus'?S.focus:S.brk)*60000;
+ const phase=S.phase=='focus'?'break':'focus',d=(phase=='focus'?S.focus:rest())*60000;
  push({...S,phase,n:S.n+(phase=='focus'?1:0),left:d,endAt:S.endAt+d})},500);
 function list(){
  const solo=room=='SOLO',box=$('tasks'),mb=$('members');mb.textContent='';$('mh').hidden=solo;
@@ -193,6 +205,15 @@ function showLib(){const solo=room=='SOLO',box=$('lib'),all=(solo?me.lib:info.li
 function showRooms(){const box=$('saved');box.textContent='';for(const x of me.rooms||[]){const d=document.createElement('div');d.className='row';
  d.append(btn(`كمّل روم ${x.code} (${x.date})`,()=>open(x.code)),btn('امسح',()=>{me.rooms=me.rooms.filter(y=>y.code!=x.code);saveMe()}));box.append(d)}}
 $('save').onclick=()=>{if(lead())setRoom({running:false,left:left(),savedAt:Date.now()})};
+function dash(){const d=me.days[day()]||{tasks:0,min:0},week=[0,1,2,3,4,5,6].reduce((a,i)=>a+(me.days[back(i)]?.min||0),0);
+ let streak=0,i=me.days[back(0)]?.min?0:1;while(me.days[back(i)]?.min){streak++;i++}
+ const mine=load('tasks',[]),xp=me.minutes+Object.values(me.days).reduce((a,x)=>a+x.tasks*10,0);
+ $('date').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+ $('quote').textContent=d.min>=me.goal?'حققت هدف النهارده، عاش 👏':d.min?'بداية حلوة، كمّل':'أول سيشن هي أصعب واحدة، يلا بينا';
+ $('goalbar').max=me.goal;$('goalbar').value=d.min;
+ const box=$('dash');box.textContent='';for(const [n,l] of [[`${d.min}/${me.goal}`,'دقيقة النهارده'],[(week/60).toFixed(1),'ساعة الأسبوع'],['🔥 '+streak,'أيام ورا بعض'],[mine.filter(t=>!t.done).length,'تاسكات مستنية'],[d.tasks,'خلصت النهارده'],[Math.floor(xp/300)+1,`المستوى (${xp} XP)`]]){const c=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');b.textContent=n;s.textContent=l;c.append(b,s);box.append(c)}}
+$('full').onclick=()=>{const on=document.documentElement.classList.toggle('focusing');try{(on?document.documentElement.requestFullscreen():document.exitFullscreen())?.catch(()=>{})}catch{}};
+addEventListener('beforeunload',e=>{if(S?.running&&room=='SOLO')e.preventDefault()});
 function media(){
  const id=info.song||'',f=$('player');if(f.dataset.id!==id){f.dataset.id=id;f.textContent='';if(id){const i=document.createElement('iframe');i.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1';i.allow='autoplay; encrypted-media';f.append(i)}}
  const q=$('req');q.textContent='';if(info.req&&lead()){const set=x=>fs.setDoc(ref('rooms',room),x,{merge:true}).catch(fail);
@@ -209,7 +230,7 @@ function del(t){if(room!='SOLO')return fs.deleteDoc(ref('rooms',room,'tasks',t.i
 function leave(){subs.forEach(u=>u());subs=[]}
 function open(code,create){
  if(code!='SOLO'&&!CONFIG)return $('msg').textContent='الرومات مع صحابك محتاجة ربط Firebase الأول.';
- leave();room=code;members=[];info={};pick='';media();$('chat').textContent='';chatUI();S=fresh();ready=code=='SOLO';tasks=ready?load('tasks',[]):[];
+ leave();room=code;keep('last',code);members=[];info={};pick='';media();$('chat').textContent='';chatUI();S=fresh();ready=code=='SOLO';if(ready){const t=load('timer');if(t?.owner==uid&&t.phase!='done')S=t}tasks=ready?load('tasks',[]):[];
  view('room');draw();list();$('title').textContent=ready?'شغل لوحدك':'كود الروم: '+code;
  if(ready)return;
  if(create){ready=true;info={leader:uid};fs.setDoc(ref('rooms',code),{...S,leader:uid}).then(hello).catch(fail)}
@@ -224,12 +245,12 @@ $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase().replace(/[^A
 $('toggle').onclick=()=>{try{if(Notification.permission=='default')Notification.requestPermission()}catch{}
  const s=S.phase=='done'?fresh(S.focus,S.brk,S.total):S;
  push(s.running?{...s,running:false,left:left()}:{...s,running:true,endAt:Date.now()+s.left})};
-$('reset').onclick=()=>push(fresh(S.focus,S.brk,S.total));
+$('reset').onclick=()=>(!S.running||confirm('تبدأ من الأول؟'))&&push(fresh(S.focus,S.brk,S.total));
 $('add').onclick=()=>{const text=$('task').value.trim();if(!text||!ready)return;
  put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,who:me.name,text,done:false});$('task').value=''};
 for(const b of $('nav').children)b.onclick=()=>{const v=b.dataset.v;if(v=='room'&&!room)return open('SOLO');view(v)};
 $('savename').onclick=()=>{me.name=$('pname').value.trim()||me.name;saveMe();hello()};
-$('savecfg').onclick=()=>{for(const k of ['focus','brk','total'])me[k]=Math.min(+$(k).max,Math.max(1,Math.round(+$(k).value)||me[k]));
+$('savecfg').onclick=()=>{for(const k of ['focus','brk','total','goal'])me[k]=Math.min(+$(k).max,Math.max(1,Math.round(+$(k).value)||me[k]));
  me.clock=$('clock').value;me.bg=$('bg').value;me.sound=$('sound').checked;me.dark=$('dark').checked;saveMe();
  if(room=='SOLO')push(fresh());$('msg').textContent='اتحفظ'};
 
