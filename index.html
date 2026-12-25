@@ -49,7 +49,7 @@ input,button,select,textarea{border-radius:14px}button:focus-visible,input:focus
 .dark body,:root.dark{--bg:#14151f;--card:#222335;--line:#33354d;--go:#9b5cff;--mut:#9a9cb5}:root.dark body{background:#14151f}
 .g{display:grid;gap:10px;direction:ltr;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"f f e c" "w w e c" "s t p l" "m t p l"}.g>*{direction:rtl;min-width:0}
 .c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:.85rem}.c h3,.c h2{margin:0 0 8px}.c ul{padding-inline-start:18px}
-.g>.f{direction:ltr}.f{display:flex;gap:4px;align-items:center}.f button{padding:5px 10px}.f input{width:auto}.big{font-size:3rem;font-weight:900}.big small{font-size:1rem}
+.g>.f{direction:ltr}.f{display:flex;gap:4px;align-items:center}.f button{padding:5px 10px}.f input{width:auto}.c .big{font-size:3rem;font-weight:900}.c .big small{font-size:1rem}
 .pbar{height:12px;background:var(--line);border-radius:9px;margin-top:8px}.pbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c3aed,#c084fc);transition:width .6s}
 #donut{width:140px;height:140px;margin:auto;border-radius:50%;display:grid;place-content:center;font-size:1.8rem;font-weight:900}#ai{max-height:170px;overflow:auto;white-space:pre-wrap}#pl{max-height:300px;overflow:auto}#pl .task{border:1px solid var(--line)}svg.ch{width:100%;direction:ltr;fill:var(--mut);font-size:9px}
 #nav a{color:inherit;text-decoration:none;padding:8px 12px;white-space:nowrap}#nav button{white-space:nowrap}#nav{overflow-x:auto}.logo{font-size:1.2rem;padding:6px}#who{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:6px}
@@ -65,7 +65,7 @@ main,main:has(#room:not([hidden])){max-width:none;padding:14px 14px 14px 214px}#
 <input id="uname" placeholder="اسمك (لو أول مرة)" maxlength="20">
 <input id="email" type="email" placeholder="الإيميل" dir="ltr">
 <input id="pass" type="password" placeholder="الباسورد (٦ حروف على الأقل)" dir="ltr">
-<button id="in" class="p big">ادخل</button><button id="up" class="big">اعمل حساب جديد</button>
+<button id="in" class="p big">ادخل</button><button id="up" class="big">اعمل حساب جديد</button><button id="forgot">نسيت الباسورد</button>
 </section>
 <section id="db" hidden><div class="g"><div class="f" style="grid-area:f"><button data-r="365">سنوي</button><button data-r="30">شهري</button><button data-r="7">أسبوعي</button><button data-r="1" class="p">يومي</button><input id="dd" type="date" aria-label="التاريخ"></div><div class="c" style="grid-area:w"><h2 id="greet"></h2><b>تقدمك في هدف الفترة</b><div class="pbar"><i id="pb"></i></div></div><div class="c" style="grid-area:s"><h3>درجة الإنتاجية</h3><div class="big"><span id="score"></span><small>/100</small></div><p class="mut">٦٠٪ من وقت المذاكرة مقابل الهدف و٤٠٪ من التاسكات</p></div><div class="c" style="grid-area:m"><h3>الوقت اللي ذاكرته</h3><div class="big"><span id="spent"></span><small>دقيقة</small></div><ul id="avgs"></ul></div><div class="c" style="grid-area:t" id="tc"><div class="f"><button id="todo" class="p">المطلوب</button><button id="fin">المكتمل</button></div><div id="pl"></div><input id="nt" placeholder="تاسك جديدة" maxlength="120"><div class="row"><select id="np"><option value="1">أولوية عالية</option><option value="2" selected>متوسطة</option><option value="3">قليلة</option></select><button id="na">ضيف</button></div></div><div class="c" style="grid-area:e"><h3>كفاءة التركيز</h3><div id="donut"><span id="eff"></span></div><p class="mut" id="effn"></p></div><div class="c" style="grid-area:c"><h3>المساعد الذكي</h3><div id="ai"></div><input id="aq" placeholder="اسأل عن مذاكرتك…"><button id="as" class="p">اسأل</button></div><div class="c" style="grid-area:p"><h3>أداء التركيز (دقايق)</h3><div id="perf"></div></div><div class="c" style="grid-area:l"><h3>المذاكرة والراحة</h3><div id="bal"></div><p class="mut"><span style="color:#9b5cff">● مذاكرة</span> ● بريك، آخر ٧ أيام</p></div></div></section>
 <section id="home" hidden>
@@ -126,7 +126,7 @@ function avatar(m){const ok=m.photo?.startsWith('data:image/'),e=document.create
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
 const lead=()=>info.leader==uid;
 const hello=()=>{if(room&&room!='SOLO'&&ready)fs.setDoc(ref('rooms',room,'members',uid),{uid,name:me.name,photo:me.photo,seen:Date.now(),ping:fs.serverTimestamp()},(pinged=Date.now(),{merge:true})).catch(fail)};
-const fail=e=>$('msg').textContent='حصلت مشكلة: '+(e.code||e.message);
+const fail=e=>$('msg').textContent={'auth/invalid-credential':'الإيميل أو الباسورد غلط. لو ناسي الباسورد دوس «نسيت الباسورد».','auth/email-already-in-use':'الإيميل ده عنده حساب بالفعل، دوس «ادخل».','auth/weak-password':'الباسورد لازم ٦ حروف على الأقل.','auth/invalid-email':'اكتب الإيميل صح.'}[e.code]||'حصلت مشكلة: '+(e.code||e.message);
 const fresh=(f=me.focus,b=me.brk,t=me.total)=>({focus:f,brk:b,total:t,phase:'focus',n:1,running:false,left:f*60000,endAt:0});
 function view(v){setTimeout(render);if(v!='room')document.documentElement.classList.remove('focusing');if(v=='home'&&uid)dash();for(const s of document.querySelectorAll('section'))s.hidden=s.id!=v;$('nav').hidden=v=='login';$('drawer').hidden=v!='room';$('msg').textContent=''}
 const ref=(...p)=>fs.doc(fs.db,...p);
@@ -351,6 +351,7 @@ if(CONFIG){
  $('in').onclick=()=>fb.signInWithEmailAndPassword(auth,$('email').value,$('pass').value).catch(fail);
  $('up').onclick=()=>{newName=$('uname').value.trim();if(!newName)return $('msg').textContent='اكتب اسمك الأول.';
   fb.createUserWithEmailAndPassword(auth,$('email').value,$('pass').value).catch(fail)};
+ $('forgot').onclick=()=>{const m=$('email').value.trim();if(!m)return $('msg').textContent='اكتب إيميلك الأول.';fb.sendPasswordResetEmail(auth,m).then(()=>$('msg').textContent='لو الإيميل عنده حساب هتوصلك رسالة، بص في الـ Spam كمان.').catch(fail)};
  $('out').onclick=()=>fb.signOut(auth).then(()=>location.reload());
  fb.onAuthStateChanged(auth,async u=>{if(!u)return view('login');uid=u.uid;
   try{const d=await fs.getDoc(ref('users',uid));
